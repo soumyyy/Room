@@ -1,0 +1,23 @@
+{
+  "directive": {
+    "header": {
+      "namespace": "Alexa.RangeController",
+      "instance": "AC.FanSpeed",
+      "name": "SetRangeValue",
+      "payloadVersion": "3",
+      "messageId": "0a58ace0-e6ab-47de-b6af-b600b5ab8a15",
+      "correlationToken": "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg=="
+    },
+    "endpoint": {
+      "scope": {
+        "type": "BearerToken",
+        "token": "Atza|IwEBIExampleAccessTokenFromLoginWithAmazon"
+      },
+      "endpointId": "ac",
+      "cookie": {}
+    },
+    "payload": {
+      "rangeValue": 3
+    }
+  }
+}

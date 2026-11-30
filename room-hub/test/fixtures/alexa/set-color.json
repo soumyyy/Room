@@ -1,0 +1,26 @@
+{
+  "directive": {
+    "header": {
+      "namespace": "Alexa.ColorController",
+      "name": "SetColor",
+      "payloadVersion": "3",
+      "messageId": "0a58ace0-e6ab-47de-b6af-b600b5ab8a08",
+      "correlationToken": "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg=="
+    },
+    "endpoint": {
+      "scope": {
+        "type": "BearerToken",
+        "token": "Atza|IwEBIExampleAccessTokenFromLoginWithAmazon"
+      },
+      "endpointId": "left-1",
+      "cookie": {}
+    },
+    "payload": {
+      "color": {
+        "hue": 350.5,
+        "saturation": 0.7138,
+        "brightness": 0.6524
+      }
+    }
+  }
+}

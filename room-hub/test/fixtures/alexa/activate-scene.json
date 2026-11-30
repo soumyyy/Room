@@ -1,0 +1,25 @@
+{
+  "directive": {
+    "header": {
+      "namespace": "Alexa.SceneController",
+      "name": "Activate",
+      "payloadVersion": "3",
+      "messageId": "0a58ace0-e6ab-47de-b6af-b600b5ab8a17",
+      "correlationToken": "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg=="
+    },
+    "endpoint": {
+      "scope": {
+        "type": "BearerToken",
+        "token": "Atza|IwEBIExampleAccessTokenFromLoginWithAmazon"
+      },
+      "endpointId": "scene-leave",
+      "cookie": {}
+    },
+    "payload": {
+      "cause": {
+        "type": "VOICE_INTERACTION"
+      },
+      "timestamp": "2026-11-30T09:20:50.52Z"
+    }
+  }
+}

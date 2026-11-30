@@ -1,0 +1,20 @@
+{
+  "directive": {
+    "header": {
+      "namespace": "Alexa.PowerController",
+      "name": "TurnOff",
+      "payloadVersion": "3",
+      "messageId": "0a58ace0-e6ab-47de-b6af-b600b5ab8a05",
+      "correlationToken": "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg=="
+    },
+    "endpoint": {
+      "scope": {
+        "type": "BearerToken",
+        "token": "Atza|IwEBIExampleAccessTokenFromLoginWithAmazon"
+      },
+      "endpointId": "fan",
+      "cookie": {}
+    },
+    "payload": {}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "directive": {
+    "header": {
+      "namespace": "Alexa.ColorTemperatureController",
+      "name": "SetColorTemperature",
+      "payloadVersion": "3",
+      "messageId": "0a58ace0-e6ab-47de-b6af-b600b5ab8a09",
+      "correlationToken": "dFMb0z+PgpgdDmluhJ1LddFvSqZ/jCc8ptlAKulUj90jSqg=="
+    },
+    "endpoint": {
+      "scope": {
+        "type": "BearerToken",
+        "token": "Atza|IwEBIExampleAccessTokenFromLoginWithAmazon"
+      },
+      "endpointId": "group-right",
+      "cookie": {}
+    },
+    "payload": {
+      "colorTemperatureInKelvin": 5000
+    }
+  }
+}

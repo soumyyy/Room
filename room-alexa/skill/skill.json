@@ -1,0 +1,61 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "en-IN": {
+          "name": "Room",
+          "summary": "Control the lights, tube light, fan and AC in Room.",
+          "description": "Room connects Alexa to the Room home hub, which controls the WiZ lights, the switchboard, and the AC over the local network. Lights, the fan and the AC are discovered as devices; Enter Room and Leave Room are scenes.",
+          "examplePhrases": [
+            "Alexa, turn on the room lights",
+            "Alexa, set the AC to 24 degrees",
+            "Alexa, turn on Leave Room"
+          ],
+          "keywords": ["room", "lights", "ac", "fan"]
+        },
+        "en-US": {
+          "name": "Room",
+          "summary": "Control the lights, tube light, fan and AC in Room.",
+          "description": "Room connects Alexa to the Room home hub, which controls the WiZ lights, the switchboard, and the AC over the local network. Lights, the fan and the AC are discovered as devices; Enter Room and Leave Room are scenes.",
+          "examplePhrases": [
+            "Alexa, turn on the room lights",
+            "Alexa, set the AC to 24 degrees",
+            "Alexa, turn on Leave Room"
+          ],
+          "keywords": ["room", "lights", "ac", "fan"]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["IN"],
+      "testingInstructions": "Private skill for one household. Link with the owner's Amazon account, then discover devices.",
+      "category": "SMART_HOME"
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "en-IN": {},
+        "en-US": {}
+      }
+    },
+    "apis": {
+      "smartHome": {
+        "endpoint": {
+          "uri": "LAMBDA_ARN"
+        },
+        "regions": {
+          "EU": {
+            "endpoint": {
+              "uri": "LAMBDA_ARN"
+            }
+          }
+        },
+        "protocolVersion": "3"
+      }
+    }
+  }
+}
