@@ -1,100 +1,108 @@
 # Room hub
 
-A small always-on service that controls the WiZ bulbs from inside the room. It runs on
-**friday**, the laptop in the room (`ssh friday`), which shares the bulbs' Wi-Fi.
+The authority for every Room device. It runs on **friday**, the laptop in the room
+(`ssh friday`), which shares the devices' Wi-Fi, and controls everything over the LAN:
 
-It is the second line of defence for the lights. The phone (app, widget, Siri, Control
-Center) still talks to the bulbs directly first. Any bulb the phone cannot confirm is
-handed to the hub, which retries from a few metres away and confirms by reading the bulb
-back. The hub also works when the phone is off home Wi-Fi.
+| Device | How | Address |
+|---|---|---|
+| 4 WiZ bulbs (left/right groups) | WiZ UDP, read back to confirm | `home-control/devices.json` |
+| Switchboard: tube light (DP 1), fan (DP 2) | Tuya LAN protocol 3.5 | 192.168.29.36 |
+| AC | Tuya IR blaster, LAN protocol 3.3, learned IR codes | 192.168.29.45 |
 
-The AC, fan, and tube light go through Tuya cloud and are not handled here yet; see
-[Plan](#plan).
+Tuya cloud is only a fallback: for the switchboard when the LAN fails, and for AC states that
+have no learned IR code yet. Without an IoT Core subscription the hub still works on the LAN.
 
-## How a light command flows
+Clients: Alexa (through `room-alexa/`), Hermes on Eclipse, the scheduler built into the hub, and
+the phone app (bulb fallback today; device model later).
 
 ```
-phone ──UDP──▶ bulbs                         first try, ~2.5 s budget
-  │ unconfirmed bulbs only
-  └──HTTP──▶ room-hub ──UDP──▶ bulbs         second try, ~3 s budget
-               (LAN: http://192.168.29.215:8787, away: Tailscale Funnel HTTPS)
+Echo ─▶ Alexa ─▶ room-alexa Lambda (eu-west-1) ─┐
+Hermes (Eclipse, over the tailnet) ─────────────┤ HTTPS: Tailscale Funnel / tailnet
+iPhone app, widget, Siri ───────────────────────┤ or LAN http://192.168.29.215:8787
+                                                ▼
+                                   room-hub on friday ──LAN──▶ bulbs, switchboard, IR blaster
 ```
-
-Both paths send `setPilot` with explicit values (never a toggle), so sending the same
-command twice is harmless.
 
 ## Files
 
 | Path | What it is |
 |---|---|
-| `src/server.mjs` | Entry point. Reads env and `devices.json`, starts the HTTP server and the bulb probe. |
-| `src/hub.mjs` | HTTP API, bearer-token auth, per-bulb health, recent command log. |
-| `src/wiz.mjs` | WiZ UDP client: burst send, read back, retry until confirmed or out of budget. One queue per bulb. |
-| `test/hub.test.mjs` | End-to-end tests: real HTTP and UDP against fake bulbs on localhost. |
-| `deploy/deploy.sh` | Runs the tests, copies everything to the server, installs and restarts the service. |
-| `deploy/room-hub.service` | systemd **user** unit (`Restart=always`; lingering is on, so it runs without a login). |
-| `deploy/server-README.md` | Copied to `~/room/README.md` on the server: the map of the server side. |
-| `.env.example` | Template for `~/room/config/hub.env`. |
-| `devices.json` | Not in this folder. Deploy copies `home-control/devices.json`, the single bulb inventory. |
+| `src/server.mjs` | Entry point. Reads env, `devices.json` and the Tuya keys, builds the drivers. |
+| `src/hub.mjs` | HTTP API, scoped bearer tokens, `/v1` bulb routes (unchanged for the app). |
+| `src/controller.mjs` | Device model: list/read/apply, AC state, Enter/Leave scenes with restore plan. |
+| `src/wiz.mjs` | WiZ UDP client: burst send, read back, retry until confirmed. |
+| `src/tuya-local.mjs` | Tuya LAN client (3.3 and 3.5): status, set, IR send and learn. One connection per call. |
+| `src/tuya-cloud.mjs` | Tuya cloud fallback. |
+| `src/scheduler.mjs` | Schedules and reminders (moved from the Eclipse room-scheduler), with APNs alerts. |
+| `src/alexa.mjs` | Alexa Smart Home directives → controller; Login with Amazon owner check. |
+| `src/store.mjs` | SQLite (`node:sqlite`): AC state, restore plan, IR codes, schedules. |
+| `test/` | End-to-end tests: real HTTP, UDP and TCP against fake bulbs and fake Tuya devices. |
+| `hermes/room/` | Hermes skill, installed on Eclipse at `~/.hermes/skills/smart-home/room/`. |
+| `scripts/tuya-probe.mjs` | Checks the Tuya devices from friday without changing them. |
+| `docs/v2-contract.md` | Device descriptors, state shapes and module contracts. |
+| `deploy/` | `deploy.sh`, systemd user unit, server README. |
 
-No npm dependencies. Node 22 or newer.
+No npm dependencies. Node 22.13 or newer (friday runs Node 26).
 
 ## API
 
-All routes except `/healthz` need `Authorization: Bearer <ROOM_HUB_TOKEN>`.
+Every route except `/healthz` needs `Authorization: Bearer <token>`. Tokens are scoped:
+
+| Token (in `~/room/config/hub.env`) | Reaches |
+|---|---|
+| `ROOM_HUB_TOKEN` | everything |
+| `ROOM_SCHEDULER_TOKEN` | scheduler routes (the phone app's schedules) |
+| `ROOM_HUB_AGENT_TOKEN` | devices, scenes, schedules (Hermes) |
+| `ROOM_HUB_ALEXA_TOKEN` | `/v2/alexa` only (the Lambda) |
 
 | Route | Purpose |
 |---|---|
-| `GET /healthz` | `ok`. Liveness only. |
-| `GET /v1/status` | Each bulb's last probe (reachable, last seen, reading, RSSI) and the last 100 commands. |
-| `GET /v1/lights` | Reads every bulb now. A bulb that does not answer is `null`. |
-| `POST /v1/lights` | Body `{ "pilot": { "state": true, "dimming": 40, "temp": 2700 }, "bulbs": ["left-1"] }`. Use `group` instead of `bulbs` for a group; omit both for every bulb. Returns `{ ok, results: [{ id, confirmed, actual, attempts, ms, error? }] }` with status 200 even when some bulbs fail. |
+| `GET /v2/devices` | Every device with its last known state. |
+| `GET /v2/devices/:id` | Read one device now. |
+| `POST /v2/devices/:id` | Apply a partial state: `{"power":false}`, `{"brightness":30}`, `{"temp":24}`. |
+| `POST /v2/scenes/leave` · `/enter` | Leave saves what is on and turns everything off; Enter restores exactly that. |
+| `GET /v2/ir` · `POST /v2/ir/learn {key}` · `POST /v2/ir/send {key}` | AC IR codes. Keys: `off`, `<mode>-<temp>-<wind>`. |
+| `POST /v2/alexa` | Alexa directive in, Alexa response out. |
+| `GET/POST /v1/schedules`, `PATCH/DELETE /v1/schedules/:id`, `POST /v1/schedules/:id/retry` | Scheduler. |
+| `PUT /v1/push-tokens`, `PUT /v1/scene-state`, `GET /health` | Scheduler (phone compatibility). |
+| `GET /v1/status`, `GET/POST /v1/lights` | Original bulb API used by the phone's fallback. |
 
-Pilot fields: `state` (required), `dimming`, `temp`, `r`, `g`, `b`, `c`, `w`. Optional header
-`X-Room-Source` (for example `widget`, `app`) labels the command in the log.
+Device ids: `left-1 left-2 right-1 right-2 group:left group:right group:all tube fan ac`.
+Light state `{power, brightness 10–100, colorTemp 2200–6500, color {r,g,b}}`; AC state
+`{power, mode cool|heat|auto|dry|fan, temp 16–30, wind auto|low|mid|high}`. The AC state is
+what the hub last sent (IR is one-way).
+
+## Teaching the hub the AC remote
+
+Each IR code carries the whole AC state, so each setting you use is one code:
+
+```sh
+# on friday, with the AC remote pointed at the blaster
+curl -H "Authorization: Bearer $ROOM_HUB_TOKEN" -d '{"key":"cool-24-auto"}' localhost:8787/v2/ir/learn
+# set the remote to cool, 24, fan auto, press power within 20 s
+```
+
+Until a state has a code, the hub sends it through Tuya cloud.
 
 ## Develop and deploy
 
 ```sh
 cd room-hub
-npm test                 # e2e tests, about 5 s
+npm test                 # e2e tests, about 10 s
 deploy/deploy.sh         # tests, copy to friday, restart
 ```
 
-The first deploy creates `~/room/config/hub.env` with a random token. Copy that token into
-`home-control/secrets.json` under `hub.token`, then run `npm run secrets` in `home-control`
-and rebuild the iPhone app.
+Server-side config lives in `~/room/config/` on friday and is never copied by deploy:
+`hub.env` (tokens, cloud fallback, APNs), `tuya-keys.json` (Tuya local keys), `apns.p8`.
+
+When a device's IP changes, edit `home-control/devices.json` and redeploy. Better: reserve
+the addresses in the router. If a Tuya device is removed or re-paired in Smart Life, its local
+key changes; fetch the new key from Tuya cloud into `tuya-keys.json`.
 
 ## Operate
 
 ```sh
 ssh friday
-systemctl --user status room-hub        # running?
-journalctl --user -u room-hub -f        # one line per light command
-TOKEN=$(grep ^ROOM_HUB_TOKEN ~/room/config/hub.env | cut -d= -f2)
-curl -s -H "Authorization: Bearer $TOKEN" localhost:8787/v1/status | jq
+systemctl --user status room-hub
+journalctl --user -u room-hub -f        # one line per command, with its source (alexa, hermes, schedule…)
 ```
-
-When a bulb's IP changes, edit `home-control/devices.json`, run `npm run secrets` there, and
-redeploy the hub. Better: reserve the bulbs' and friday's addresses in the router's DHCP
-settings.
-
-## Plan
-
-Ordered by how many real failures each removes. The Diagnostics log from 20 November
-shows two failure kinds: bulbs not confirming (WiZ) and Tuya rejecting every command
-after the IoT Core trial expired.
-
-1. **Done:** hub on friday; phone falls back to it for unconfirmed bulbs.
-2. **Local fan and tube light.** The switchboard speaks Tuya's LAN protocol. With its local
-   key (fetched once from the cloud API) the hub can switch it without Tuya cloud, so an
-   expired trial or an internet outage no longer stops the fan and tube light. Same
-   fallback pattern: phone tries cloud, then the hub.
-3. **Scheduled Enter/Leave with bulbs.** The scheduler on Eclipse cannot reach the bulbs.
-   It can call the hub for the bulb steps, closing the gap documented in
-   `tasks/scheduling-plan.md`.
-4. **Watchdog alerts.** The hub already probes bulbs every minute. Add a push (through
-   the scheduler's APNs path) when a bulb stays unreachable, or when Tuya starts
-   returning "subscription has expired", before you find out from a dead switch.
-5. **Local AC.** Only if the IR blaster supports Tuya LAN control; otherwise AC stays
-   cloud-only.

@@ -142,3 +142,17 @@ Diagnose in this order on the phone before editing phrases: does a non-device ph
 Room") work, and does an app-name-first phrase work? Removing the stale Room (Dev) install and
 compiling out new intents both changed nothing. Debug builds are now "Room Dev" anyway, so two
 installs never share a name.
+
+## Eclipse reaches friday over the tailnet, not through Funnel
+
+From Eclipse, `friday.tail3236bf.ts.net` resolves to Tailscale's public Funnel relay (IPv6 first)
+and calls time out intermittently. Both machines are on the tailnet, so pin the name to friday's
+tailnet address: `curl --resolve friday.tail3236bf.ts.net:443:100.71.9.127`. The Hermes skill does
+this through `ROOM_HUB_TAILNET_IP`. The Alexa Lambda is not on the tailnet and uses Funnel.
+
+## Tuya local keys change when a device is re-paired
+
+The hub controls the switchboard and IR blaster with their local keys
+(`~/room/config/tuya-keys.json` on friday). Removing or re-adding a device in Smart Life issues a
+new key and the hub falls back to the cloud (or fails without IoT Core). Fetch the key again from
+the Tuya cloud API (`/v1.0/devices/<id>`, field `local_key`) and restart the hub.

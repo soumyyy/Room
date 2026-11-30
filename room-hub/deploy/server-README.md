@@ -1,6 +1,7 @@
 # ~/room — Room services on friday
 
-This laptop stays on in the room and acts as the backup controller for the Room app.
+This laptop stays on in the room and controls every Room device over the LAN: Alexa, Hermes,
+the scheduler and the Room app all go through it.
 Source lives in the Room repo on the Mac (`room-hub/`). Change it there and run
 `room-hub/deploy/deploy.sh`. Anything under `~/room/hub` is overwritten by the next deploy.
 
@@ -10,12 +11,13 @@ Source lives in the Room repo on the Mac (`room-hub/`). Change it there and run
 ~/room/
 ├── README.md                this file (copied from room-hub/deploy/server-README.md)
 ├── config/                  secrets; 700, never copied anywhere
-│   └── hub.env              ROOM_HUB_TOKEN, HOST, PORT
+│   ├── hub.env              tokens, Tuya cloud fallback, APNs settings
+│   ├── tuya-keys.json       Tuya local keys for the switchboard and IR blaster
+│   └── apns.p8              APNs key for schedule alerts
+├── data/hub.sqlite          AC state, restore plan, learned IR codes, schedules
 └── hub/                     room-hub code, deployed from the repo
-    ├── src/server.mjs       entry point
-    ├── src/hub.mjs          HTTP API and bulb health
-    ├── src/wiz.mjs          WiZ UDP control with read-back confirmation
-    ├── devices.json         bulb inventory (copy of home-control/devices.json)
+    ├── src/                 server, hub API, controller, drivers, scheduler, alexa
+    ├── devices.json         device inventory (copy of home-control/devices.json)
     ├── deploy/              systemd unit and deploy script
     ├── package.json
     └── README.md            full docs: API, flow, plan

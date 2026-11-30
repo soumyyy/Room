@@ -1,3 +1,25 @@
+# Hub v2: Alexa, Hermes, LAN control for everything (2026-11-30)
+
+The hub on friday is now the authority for every device. Alexa and Hermes go through it; the
+scheduler moved into it from Eclipse. Docs: `room-hub/README.md`, `room-alexa/README.md`.
+
+- [x] Device model, store and Enter/Leave scenes in the hub (restore plan now includes bulbs)
+- [x] Tuya LAN client: switchboard over protocol 3.5, IR blaster over 3.3; cloud only as fallback
+- [x] Scheduler moved into the hub (same API and token as the Eclipse service); push via APNs
+- [x] Alexa Smart Home skill "Room" (dev, account-linked to the owner only): lights, groups, tube,
+      fan, AC thermostat and fan speed, Enter/Leave scenes. Verified by voice
+- [x] Hermes `room` skill on Eclipse with its own scoped token, over the tailnet
+- [ ] Point the app's scheduler at the hub (`secrets.json` scheduler.url), rebuild, then stop
+      `room-scheduler` on Eclipse
+- [ ] Learn the AC IR codes for the settings in use; then the AC needs no cloud
+- [ ] Remove WiZ and Smart Life skills/devices from Alexa; never re-pair devices in Smart Life
+- [ ] Alexa ChangeReports (AcceptGrant token exchange) so phone changes show in the Alexa app
+- [ ] App: hub-first for every device, then drop Tuya cloud keys from the phone build
+- [ ] "Alexa, ask Eclipse …": a Custom skill for Hermes (week of 2026-12-07)
+- [ ] Move the hub to a Raspberry Pi (Node runs unchanged; an ESP32 would need a rewrite)
+
+---
+
 # Room hub on friday — second line of defence (2026-11-22)
 
 friday (old laptop, always on, `ssh friday`, 192.168.29.215, Tailscale) shares the bulbs' Wi-Fi.
