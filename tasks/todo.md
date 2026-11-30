@@ -9,13 +9,16 @@ scheduler moved into it from Eclipse. Docs: `room-hub/README.md`, `room-alexa/RE
 - [x] Alexa Smart Home skill "Room" (dev, account-linked to the owner only): lights, groups, tube,
       fan, AC thermostat and fan speed, Enter/Leave scenes. Verified by voice
 - [x] Hermes `room` skill on Eclipse with its own scoped token, over the tailnet
-- [ ] Point the app's scheduler at the hub (`secrets.json` scheduler.url), rebuild, then stop
-      `room-scheduler` on Eclipse
-- [ ] Learn the AC IR codes for the settings in use; then the AC needs no cloud
-- [ ] Remove WiZ and Smart Life skills/devices from Alexa; never re-pair devices in Smart Life
+- [x] App's scheduler points at the hub (`secrets.json` scheduler.url); Release build installed
+      on the iPhone, push token registered on friday; `room-scheduler` on Eclipse stopped and disabled
+- [ ] Learn the AC IR codes for the settings in use; then the AC needs no cloud (skipped for now:
+      the AC goes through the Tuya cloud fallback until then)
+- [x] Removed WiZ and Smart Life skills/devices from Alexa; never re-pair devices in Smart Life
 - [ ] Alexa ChangeReports (AcceptGrant token exchange) so phone changes show in the Alexa app
 - [ ] App: hub-first for every device, then drop Tuya cloud keys from the phone build
-- [ ] "Alexa, ask Eclipse …": a Custom skill for Hermes (week of 2026-12-07)
+- [x] "Alexa, ask friday assistant …": custom skill to Hermes, in its own repo
+      `~/Developer/eclipse-alexa` (see its README and tasks/lessons.md)
+- [ ] Fast lane for simple questions: Hermes needs 3–6 s per turn, so most answers go to Telegram
 - [ ] Move the hub to a Raspberry Pi (Node runs unchanged; an ESP32 would need a rewrite)
 
 ---
