@@ -9,5 +9,9 @@
     { "id": "left", "name": "Left Lights" },
     { "id": "right", "name": "Right Lights" }
   ],
-  "node": { "id": "d7b8800e6b70d037dejq2w", "name": "Bedside switchboard" }
+  "node": { "id": "d7b8800e6b70d037dejq2w", "name": "Bedside switchboard" },
+  "lan": {
+    "switchboard": { "id": "d7b8800e6b70d037dejq2w", "ip": "192.168.29.36", "version": "3.5", "dps": { "tube": "1", "fan": "2" } },
+    "ir": { "id": "d7629f91c10f8aaa6dbtaw", "ip": "192.168.29.45", "version": "3.3" }
+  }
 }

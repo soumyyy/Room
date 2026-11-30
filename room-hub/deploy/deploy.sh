@@ -12,7 +12,7 @@ REPO="$(cd "$HERE/.." && pwd)"
 
 (cd "$HERE" && npm test --silent >/dev/null) || { echo "tests failed; not deploying" >&2; exit 1; }
 
-ssh "$HOST" 'mkdir -p ~/room/hub ~/room/config ~/.config/systemd/user && chmod 700 ~/room/config'
+ssh "$HOST" 'mkdir -p ~/room/hub ~/room/config ~/room/data ~/.config/systemd/user && chmod 700 ~/room/config ~/room/data'
 rsync -a --delete \
   "$HERE/src" "$HERE/package.json" "$HERE/README.md" "$HERE/.env.example" "$HERE/deploy" \
   "$HOST:room/hub/"
